@@ -1,0 +1,7 @@
+pyproject.toml
+ml_codebase_intel.egg-info/PKG-INFO
+ml_codebase_intel.egg-info/SOURCES.txt
+ml_codebase_intel.egg-info/dependency_links.txt
+ml_codebase_intel.egg-info/requires.txt
+ml_codebase_intel.egg-info/top_level.txt
+src/__init__.py

@@ -1,6 +1,8 @@
 import ast
 from pathlib import Path
+
 import networkx as nx
+
 from src.models import CodebaseGraph, CodeEdge, CodeNode, HotspotSummary
 
 IGNORED_DIRS = {
@@ -80,8 +82,7 @@ def parse_repository(repo_path: str | Path) -> CodebaseGraph:
     for py_file in py_files:
         rel_path = py_file.relative_to(root).as_posix()
         module_name = rel_path[:-3].replace("/", ".")
-        if module_name.endswith(".__init__"):
-            module_name = module_name[: -len(".__init__")]
+        module_name = module_name.removesuffix(".__init__")
 
         try:
             source = py_file.read_text(encoding="utf-8", errors="ignore")

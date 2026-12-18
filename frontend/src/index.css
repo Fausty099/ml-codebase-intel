@@ -13,6 +13,22 @@
   }
 }
 
+@keyframes gridDrift {
+  0% {
+    background-position: 0px 0px;
+  }
+  100% {
+    background-position: 32px 32px;
+  }
+}
+
+.ambient-grid {
+  background-color: #0b0c0e;
+  background-image: radial-gradient(rgba(67, 191, 160, 0.14) 1px, transparent 1px);
+  background-size: 32px 32px;
+  animation: gridDrift 14s linear infinite;
+}
+
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;

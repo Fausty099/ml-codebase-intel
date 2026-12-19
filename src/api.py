@@ -1,3 +1,6 @@
+import re
+import subprocess
+import tempfile
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query
@@ -21,8 +24,10 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Simple in-memory cache of the most recently analyzed repository
 _cached_graph: CodebaseGraph | None = None
+_GITHUB_URL_RE = re.compile(
+    r"^https?://github\.com/(?P<owner>[\w.-]+)/(?P<repo>[\w.-]+?)(?:\.git)?/?$"
+)
 
 
 class AnalyzeRequest(BaseModel):
@@ -35,9 +40,39 @@ class NodeDetailResponse(BaseModel):
     callees: list[dict[str, str]]
 
 
+def _resolve_repo_path(repo_input: str) -> Path:
+    cleaned = repo_input.strip()
+    if cleaned.startswith(("http://", "https://")):
+        match = _GITHUB_URL_RE.match(cleaned)
+        if not match:
+            raise ValueError(
+                "Enter a valid GitHub repo URL like https://github.com/owner/repo"
+            )
+        owner = match.group("owner")
+        repo = match.group("repo")
+        cache_root = Path(tempfile.gettempdir()) / "ml-codebase-intel-cache" / owner
+        cache_root.mkdir(parents=True, exist_ok=True)
+        target_dir = cache_root / repo
+
+        if not target_dir.exists():
+            clone_url = f"https://github.com/{owner}/{repo}.git"
+            result = subprocess.run(
+                ["git", "clone", "--depth", "1", "--", clone_url, str(target_dir)],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            if result.returncode != 0:
+                err_msg = result.stderr.strip() or "Failed to clone repository."
+                raise ValueError(f"Git clone failed: {err_msg}")
+        return target_dir.resolve()
+
+    return Path(cleaned).resolve()
+
+
 def _get_or_parse(repo_path: str = ".") -> CodebaseGraph:
     global _cached_graph
-    resolved = str(Path(repo_path).resolve())
+    resolved = str(_resolve_repo_path(repo_path))
     if _cached_graph is None or _cached_graph.root_path != resolved:
         _cached_graph = parse_repository(resolved)
     return _cached_graph
@@ -52,7 +87,8 @@ def health_check() -> dict[str, str]:
 def analyze_repo(payload: AnalyzeRequest) -> CodebaseGraph:
     global _cached_graph
     try:
-        _cached_graph = parse_repository(payload.path)
+        resolved = _resolve_repo_path(payload.path)
+        _cached_graph = parse_repository(resolved)
         return _cached_graph
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -68,7 +104,11 @@ def get_graph(path: str = Query(default=".")) -> CodebaseGraph:
 
 @app.get("/api/node/{node_id:path}", response_model=NodeDetailResponse)
 def get_node_detail(node_id: str, path: str = Query(default=".")) -> NodeDetailResponse:
-    graph = _get_or_parse(path)
+    try:
+        graph = _get_or_parse(path)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
     node_map = {n.id: n for n in graph.nodes}
     if node_id not in node_map:
         raise HTTPException(status_code=404, detail=f"Node not found: {node_id}")

@@ -78,6 +78,18 @@ export default function App() {
   const [telemetryFeed, setTelemetryFeed] = useState([])
   const [chartTab, setChartTab] = useState('stream') // 'stream' | 'bars'
 
+  const [layoutMode, setLayoutMode] = useState('force') // 'force' | 'td' | 'radialout'
+
+  const resetLayout = () => {
+    filteredGraph.nodes.forEach((n) => {
+      n.fx = undefined
+      n.fy = undefined
+    })
+    setLayoutMode('force')
+    fgRef.current?.d3ReheatSimulation()
+    setTimeout(() => fgRef.current?.zoomToFit(450, 65), 350)
+  }
+
   const graphWrapRef = useRef(null)
   const fgRef = useRef(null)
   const tickRef = useRef(0)
@@ -389,13 +401,41 @@ export default function App() {
           </div>
         </aside>
 
-        {/* CENTER PANEL: FORCE-DIRECTED GRAPH */}
+       {/* CENTER PANEL: FORCE-DIRECTED GRAPH */}
         <main ref={graphWrapRef} className="flex-1 relative ambient-grid overflow-hidden">
           {error && (
             <div className="absolute top-3 left-3 z-10 bg-red-950/90 border border-red-800 text-red-200 px-3 py-2 rounded text-xs font-mono">
               Error: {error}
             </div>
           )}
+
+          <div className="absolute top-3 right-3 z-10 flex items-center gap-1 bg-[#0e1014]/90 border border-zinc-800 rounded p-1 text-[10px] font-mono">
+            {[
+              { id: 'force', label: 'FORCE' },
+              { id: 'td', label: 'TREE' },
+              { id: 'radialout', label: 'RADIAL' },
+            ].map((mode) => (
+              <button
+                key={mode.id}
+                onClick={() => setLayoutMode(mode.id)}
+                className={`px-2 py-0.5 rounded cursor-pointer transition-colors ${
+                  layoutMode === mode.id
+                    ? 'bg-[#43bfa0]/20 text-[#43bfa0]'
+                    : 'text-zinc-400 hover:text-zinc-100'
+                }`}
+              >
+                {mode.label}
+              </button>
+            ))}
+            <button
+              onClick={resetLayout}
+              className="px-2 py-0.5 rounded text-zinc-400 hover:text-white border-l border-zinc-800 ml-0.5 pl-2 cursor-pointer"
+              title="Unpin all dragged nodes"
+            >
+              RESET
+            </button>
+          </div>
+
 
           <ForceGraph2D
             ref={fgRef}
@@ -433,6 +473,18 @@ export default function App() {
                   : 'rgba(148, 163, 184, 0.5)'
             }
             onNodeClick={(node) => selectNode(node.id)}
+            dagMode={layoutMode === 'force' ? null : layoutMode}
+            dagLevelDistance={65}
+            onDagError={() => false}
+            onNodeDragEnd={(node) => {
+              node.fx = node.x
+              node.fy = node.y
+            }}
+            onNodeRightClick={(node) => {
+              node.fx = undefined
+              node.fy = undefined
+              fgRef.current?.d3ReheatSimulation()
+            }}
             nodeCanvasObject={(node, ctx, globalScale) => {
               const now = Date.now()
               const phase = hashPhase(node.id)

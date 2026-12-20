@@ -1,3 +1,4 @@
+README.md
 pyproject.toml
 ml_codebase_intel.egg-info/PKG-INFO
 ml_codebase_intel.egg-info/SOURCES.txt

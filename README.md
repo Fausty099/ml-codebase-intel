@@ -10,7 +10,7 @@ Static AST codebase intelligence engine and interactive dependency profiler for 
 
 - **Python AST Graph Extraction:** Walks local repositories and extracts `module`, `class`, `function`, and `method` nodes alongside `DEFINES`, `IMPORTS`, `CALLS`, and `INHERITS` edges.
 - **Graph Analytics & Hotspot Ranking:** Uses NetworkX degree centrality, in/out-degree counts, and AST-based cyclomatic complexity to surface tightly coupled or high-risk functions.
-- **Interactive Canvas & Custom Layouts:** Supports force-directed, top-down tree, and radial graph layouts, live edge-flow particles, search/type filtering, and manual drag-to-pin node positioning.
+- **Interactive Canvas & Custom Layouts:** Supports force-directed, top-down tree, and radial graph layouts, live edge-flow particles, search/type filtering, and manual drag-to-pin node positioning..
 - **Entity Inspector:** Click any node or hotspot row to view its exact Python source code, line range, complexity metrics, and clickable upstream callers.
 - **Live Telemetry Console:** Tracks real-time AST traversal signals and hotspot complexity distributions using Recharts.
 
